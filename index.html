@@ -17,10 +17,6 @@ textarea {
   font-size: 16px;
 }
 
-#typingBox {
-  height: 120px;
-}
-
 #reference {
   margin-top: 15px;
   padding: 10px;
@@ -60,32 +56,9 @@ let reference = document.getElementById("reference");
 
 let showing = false;
 
-// Normalize (ignore case + extra spaces)
+// Normalize: ignore case ONLY
 function normalize(text) {
-  return text.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-// Levenshtein distance (typo tolerance)
-function editDistance(a, b) {
-  const dp = Array.from({ length: a.length + 1 }, () =>
-    Array(b.length + 1).fill(0)
-  );
-
-  for (let i = 0; i <= a.length; i++) dp[i][0] = i;
-  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
-
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + cost
-      );
-    }
-  }
-
-  return dp[a.length][b.length];
+  return text.toLowerCase();
 }
 
 function start() {
@@ -110,39 +83,34 @@ function toggleReference() {
   }
 }
 
-// Live typing
+// Live typing check
 typingBox.addEventListener("input", () => {
   if (!script) return;
 
   let userRaw = typingBox.value;
-  let targetRaw = script.slice(0, userRaw.length);
+  let correctRaw = script.slice(0, userRaw.length);
 
   let user = normalize(userRaw);
-  let target = normalize(targetRaw);
+  let correct = normalize(correctRaw);
 
-  // Auto-hide reference
+  // Auto-hide reference when typing resumes
   if (userRaw.length > 0) {
     reference.style.display = "none";
     showing = false;
   }
 
-  let distance = editDistance(user, target);
+  if (user === correct) {
+    status.innerHTML = "<span class='correct'>Correct</span>";
 
-  // Allow small typo tolerance (adjust threshold)
-  let tolerance = Math.floor(user.length * 0.2); // 20% error allowed
-
-  if (distance <= tolerance) {
-    status.innerHTML = "<span class='correct'>Acceptable</span>";
-
-    if (user.length === normalize(script).length) {
+    if (userRaw.length === script.length) {
       status.innerHTML = "<span class='correct'>Completed</span>";
     }
 
   } else {
-    status.innerHTML = "<span class='incorrect'>Too many errors</span>";
+    status.innerHTML = "<span class='incorrect'>Wrong - fix it</span>";
 
-    // Snap back to correct portion
-    typingBox.value = targetRaw;
+    // Force back to correct text
+    typingBox.value = correctRaw;
   }
 });
 </script>
