@@ -32,7 +32,7 @@ textarea {
 
 <body>
 
-<h2>Memorization Trainer</h2>
+<h2>Memorization Trainer (Strict Manual Mode)</h2>
 
 <label>Paste Full Script:</label>
 <textarea id="scriptInput"></textarea>
@@ -50,17 +50,14 @@ textarea {
 
 <script>
 let script = "";
-let index = 0;
-
-const typingBox = document.getElementById("typingBox");
-const status = document.getElementById("status");
-const reference = document.getElementById("reference");
+let typingBox = document.getElementById("typingBox");
+let status = document.getElementById("status");
+let reference = document.getElementById("reference");
 
 let showing = false;
 
 function start() {
   script = document.getElementById("scriptInput").value;
-  index = 0;
   typingBox.value = "";
   typingBox.disabled = false;
   typingBox.focus();
@@ -81,39 +78,43 @@ function toggleReference() {
   }
 }
 
-// KEY PART: block incorrect characters BEFORE they appear
-typingBox.addEventListener("keydown", (e) => {
-  if (!script) return;
+// Prevent paste
+typingBox.addEventListener("paste", (e) => {
+  e.preventDefault();
+});
 
-  // allow backspace
-  if (e.key === "Backspace") {
-    index = Math.max(0, index - 1);
-    status.innerHTML = "";
-    return;
-  }
+// Lock cursor to end
+typingBox.addEventListener("click", () => {
+  typingBox.setSelectionRange(typingBox.value.length, typingBox.value.length);
+});
 
-  // ignore special keys
-  if (e.key.length > 1) return;
+// Validate AFTER typing but DO NOT auto-correct
+typingBox.addEventListener("input", () => {
+  let user = typingBox.value;
+  let correctPart = script.slice(0, user.length);
 
-  let expectedChar = script[index];
-
-  // case-insensitive comparison
-  if (e.key.toLowerCase() === expectedChar.toLowerCase()) {
-    index++;
-    status.innerHTML = "<span class='correct'>Correct</span>";
-
-    // hide reference when typing resumes
+  // Hide reference when typing resumes
+  if (user.length > 0) {
     reference.style.display = "none";
     showing = false;
+  }
 
-    if (index === script.length) {
+  if (user === correctPart) {
+    status.innerHTML = "<span class='correct'>Correct</span>";
+
+    if (user.length === script.length) {
       status.innerHTML = "<span class='correct'>Completed</span>";
     }
 
   } else {
-    // BLOCK the wrong character completely
-    e.preventDefault();
-    status.innerHTML = "<span class='incorrect'>Wrong key</span>";
+    status.innerHTML = "<span class='incorrect'>Wrong - fix it</span>";
+
+    // DO NOT autofill — just prevent further typing
+    typingBox.blur(); // temporarily stop typing
+
+    setTimeout(() => {
+      typingBox.focus();
+    }, 50);
   }
 });
 </script>
