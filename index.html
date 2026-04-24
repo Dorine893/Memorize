@@ -5,37 +5,32 @@
 <title>Memorization Trainer</title>
 
 <style>
-  body {
-    font-family: Arial, sans-serif;
-    max-width: 800px;
-    margin: 40px auto;
-  }
+body {
+  font-family: Arial, sans-serif;
+  max-width: 800px;
+  margin: 40px auto;
+}
 
-  #target {
-    font-size: 20px;
-    margin-bottom: 20px;
-    font-weight: bold;
-  }
+textarea {
+  width: 100%;
+  height: 120px;
+  font-size: 16px;
+}
 
-  textarea {
-    width: 100%;
-    height: 100px;
-    font-size: 16px;
-  }
+#typingBox {
+  height: 120px;
+}
 
-  button {
-    margin-top: 10px;
-    padding: 10px;
-    font-size: 16px;
-  }
+#reference {
+  margin-top: 15px;
+  padding: 10px;
+  background: #f3f3f3;
+  display: none;
+  white-space: pre-wrap;
+}
 
-  .correct {
-    color: green;
-  }
-
-  .incorrect {
-    color: red;
-  }
+.correct { color: green; }
+.incorrect { color: red; }
 </style>
 </head>
 
@@ -43,57 +38,113 @@
 
 <h2>Memorization Trainer</h2>
 
-<div id="target"></div>
+<label>Paste Full Script:</label>
+<textarea id="scriptInput"></textarea>
 
-<textarea id="input" placeholder="Type the sentence exactly..."></textarea>
-<br>
+<br><br>
+<button onclick="start()">Start</button>
+<button onclick="toggleReference()">Show / Hide Paragraph</button>
 
-<button onclick="checkAnswer()">Submit</button>
+<h3>Type Here:</h3>
+<textarea id="typingBox" disabled></textarea>
 
-<p id="feedback"></p>
+<p id="status"></p>
+
+<div id="reference"></div>
 
 <script>
+let script = "";
+let typingBox = document.getElementById("typingBox");
+let status = document.getElementById("status");
+let reference = document.getElementById("reference");
 
-// ===== PUT YOUR SCRIPT HERE =====
-const scriptText = `Paste your full script here. Make sure sentences end with periods.
-This tool will show one sentence at a time and force exact typing before moving on.`;
+let showing = false;
 
-// Split into sentences
-const sentences = scriptText.match(/[^.!?]+[.!?]+/g) || [];
-
-let index = 0;
-
-const target = document.getElementById("target");
-const input = document.getElementById("input");
-const feedback = document.getElementById("feedback");
-
-function showSentence() {
-  if (index >= sentences.length) {
-    target.innerText = "Finished.";
-    input.style.display = "none";
-    return;
-  }
-
-  target.innerText = "Memorize: " + sentences[index].trim();
-  input.value = "";
-  feedback.innerText = "";
+// Normalize (ignore case + extra spaces)
+function normalize(text) {
+  return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function checkAnswer() {
-  const user = input.value.trim();
-  const correct = sentences[index].trim();
+// Levenshtein distance (typo tolerance)
+function editDistance(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () =>
+    Array(b.length + 1).fill(0)
+  );
 
-  if (user === correct) {
-    feedback.innerHTML = "<span class='correct'>Correct</span>";
-    index++;
-    setTimeout(showSentence, 700);
+  for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost
+      );
+    }
+  }
+
+  return dp[a.length][b.length];
+}
+
+function start() {
+  script = document.getElementById("scriptInput").value;
+  typingBox.value = "";
+  typingBox.disabled = false;
+  typingBox.focus();
+  reference.style.display = "none";
+  status.innerText = "Start typing...";
+}
+
+function toggleReference() {
+  if (!script) return;
+
+  showing = !showing;
+
+  if (showing) {
+    reference.style.display = "block";
+    reference.innerText = script;
   } else {
-    feedback.innerHTML = "<span class='incorrect'>Incorrect. Try again.</span>";
+    reference.style.display = "none";
   }
 }
 
-showSentence();
+// Live typing
+typingBox.addEventListener("input", () => {
+  if (!script) return;
 
+  let userRaw = typingBox.value;
+  let targetRaw = script.slice(0, userRaw.length);
+
+  let user = normalize(userRaw);
+  let target = normalize(targetRaw);
+
+  // Auto-hide reference
+  if (userRaw.length > 0) {
+    reference.style.display = "none";
+    showing = false;
+  }
+
+  let distance = editDistance(user, target);
+
+  // Allow small typo tolerance (adjust threshold)
+  let tolerance = Math.floor(user.length * 0.2); // 20% error allowed
+
+  if (distance <= tolerance) {
+    status.innerHTML = "<span class='correct'>Acceptable</span>";
+
+    if (user.length === normalize(script).length) {
+      status.innerHTML = "<span class='correct'>Completed</span>";
+    }
+
+  } else {
+    status.innerHTML = "<span class='incorrect'>Too many errors</span>";
+
+    // Snap back to correct portion
+    typingBox.value = targetRaw;
+  }
+});
 </script>
 
 </body>
