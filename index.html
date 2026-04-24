@@ -3,48 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <title>Memorization Trainer</title>
+
 <style>
   body {
     font-family: Arial, sans-serif;
     max-width: 800px;
     margin: 40px auto;
-    line-height: 1.6;
   }
+
   #target {
-    font-weight: bold;
+    font-size: 20px;
     margin-bottom: 20px;
+    font-weight: bold;
   }
+
   textarea {
     width: 100%;
-    height: 80px;
+    height: 100px;
     font-size: 16px;
   }
-  .correct { color: green; }
-  .incorrect { color: red; }
+
   button {
     margin-top: 10px;
-    padding: 8px 16px;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  .correct {
+    color: green;
+  }
+
+  .incorrect {
+    color: red;
   }
 </style>
 </head>
+
 <body>
 
-<h2>Sentence-by-Sentence Memorization</h2>
+<h2>Memorization Trainer</h2>
 
 <div id="target"></div>
 
 <textarea id="input" placeholder="Type the sentence exactly..."></textarea>
 <br>
-<button onclick="check()">Submit</button>
+
+<button onclick="checkAnswer()">Submit</button>
 
 <p id="feedback"></p>
 
 <script>
-// === PASTE YOUR SCRIPT HERE ===
-const scriptText = `Paste your full script here. Each sentence should end with a period.
-This tool will split it into sentences automatically.`;
 
+// ===== PUT YOUR SCRIPT HERE =====
+const scriptText = `Paste your full script here. Make sure sentences end with periods.
+This tool will show one sentence at a time and force exact typing before moving on.`;
+
+// Split into sentences
 const sentences = scriptText.match(/[^.!?]+[.!?]+/g) || [];
+
 let index = 0;
 
 const target = document.getElementById("target");
@@ -53,33 +69,31 @@ const feedback = document.getElementById("feedback");
 
 function showSentence() {
   if (index >= sentences.length) {
-    target.innerText = "Done.";
+    target.innerText = "Finished.";
     input.style.display = "none";
     return;
   }
+
   target.innerText = "Memorize: " + sentences[index].trim();
   input.value = "";
   feedback.innerText = "";
 }
 
-function normalize(text) {
-  return text.trim();
-}
-
-function check() {
-  const user = normalize(input.value);
-  const correct = normalize(sentences[index]);
+function checkAnswer() {
+  const user = input.value.trim();
+  const correct = sentences[index].trim();
 
   if (user === correct) {
     feedback.innerHTML = "<span class='correct'>Correct</span>";
     index++;
-    setTimeout(showSentence, 800);
+    setTimeout(showSentence, 700);
   } else {
     feedback.innerHTML = "<span class='incorrect'>Incorrect. Try again.</span>";
   }
 }
 
 showSentence();
+
 </script>
 
 </body>
